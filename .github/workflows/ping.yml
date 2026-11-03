@@ -1,0 +1,27 @@
+# Render's free tier sleeps after 15 idle minutes; a ping every 10 keeps the API warm.
+# Lives in a public repo because public-repo Actions minutes are free.
+name: ping
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+    - cron: "0 12 1 * *" # monthly heartbeat so GitHub never auto-disables this schedule
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: brickstats api
+        run: curl -fsS -o /dev/null --retry 3 --retry-delay 10 -m 60 https://brickie-chatbot.onrender.com/health
+  heartbeat:
+    if: github.event.schedule == '0 12 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%F > HEARTBEAT
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -am "heartbeat $(date -u +%F)" && git push
